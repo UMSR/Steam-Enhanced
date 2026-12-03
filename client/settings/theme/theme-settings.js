@@ -15,7 +15,8 @@
   window.__seThemeSettings?.destroy();
   const { run } = SE;
 
-  const TITLE = 'Steam Enhanced';
+  const tr = (key, fallback, vars) => window.__seSettingsI18n?.text(key, fallback, vars) || fallback;
+  const title = () => tr('title', 'Steam Enhanced');
   const WIDTH = 1120;
   const HEIGHT = 820;
 
@@ -34,6 +35,8 @@
     'Web pages': ['--se-icon-globe', 'Store, Community, Support and Checkout.'],
     Millennium: ['--se-icon-millennium', "Millennium's own settings."],
   };
+  const tabLabel = (name) => tr(`tab.${name}.label`, name);
+  const tabDescription = (name) => tr(`tab.${name}.description`, TABS[name]?.[1] || '');
 
 
   // Each setting's icon in its row's tile (a mask token, core/icons-*.css)
@@ -99,7 +102,10 @@
   const PICKERS = {
     // The Home stage's collections, as its menu lists them (client/home/stage/tray.js)
     collection: {
-      icon: 'folder', placeholder: 'Find a collection', none: 'Pick one', empty: 'No collections yet',
+      icon: 'folder',
+      placeholder: () => tr('findCollection', 'Find a collection'),
+      none: () => tr('pickOne', 'Pick one'),
+      empty: () => tr('noCollections', 'No collections yet'),
       rows: () =>
         (window.__seHomeStageParts?.userCollections?.() || []).map((c) => ({
           id: String(c.id),
@@ -156,7 +162,7 @@
 
     /* Sidebar */
     const side = make('nav', 'se-ts-side');
-    side.setAttribute('aria-label', 'Settings');
+    side.setAttribute('aria-label', tr('settings', 'Settings'));
     const brand = make('div', 'se-ts-brand');
     const mark = make('span', 'se-ts-mark');
     mark.setAttribute('aria-hidden', 'true');
@@ -164,14 +170,14 @@
     // The version opens the changelog dialog over the main window (client/dialogs/changelog.js),
     // raised over this popup, or it opened unseen behind it
     const version = button('se-ts-version');
-    version.title = "What's new";
+    version.title = tr('whatsNew', "What's new");
     version.addEventListener('click', () => {
       if (window.__seChangelog?.open()) raise(window);
     });
-    names.append(make('div', 'se-ts-name', TITLE), version);
+    names.append(make('div', 'se-ts-name', title()), version);
     brand.append(mark, names);
     SE.themeVersion?.().then((v) => {
-      if (v) version.textContent = `Version ${v} · What's new`;
+      if (v) version.textContent = tr('versionWhatsNew', `Version ${v} · What's new`, { version: v });
     });
 
     const search = make('label', 'se-ts-search');
@@ -179,8 +185,8 @@
     icon.setAttribute('aria-hidden', 'true');
     const input = make('input');
     input.type = 'search';
-    input.placeholder = 'Search settings';
-    input.setAttribute('aria-label', 'Search settings');
+    input.placeholder = tr('search', 'Search settings');
+    input.setAttribute('aria-label', tr('search', 'Search settings'));
     search.append(icon, input);
 
     const tabList = make('div', 'se-ts-tabs');
@@ -188,7 +194,7 @@
     tabList.setAttribute('aria-orientation', 'vertical');
     const tabButtons = new Map(
       tabNames.map((name) => {
-        const node = button('se-ts-tab', name);
+        const node = button('se-ts-tab', tabLabel(name));
         node.setAttribute('role', 'tab');
         node.dataset.tab = name;
         node.style.setProperty('--se-ts-icon', `var(${TABS[name]?.[0] || '--se-icon-settings'})`);
@@ -316,8 +322,8 @@
       node.addEventListener('click', () => {
         SE.picker?.open(node, {
           title: item.label,
-          placeholder: source.placeholder,
-          empty: source.empty,
+          placeholder: source.placeholder(),
+          empty: source.empty(),
           single: true,
           current: () => settings.get(item.key),
           items: (q) => [{ label: '', rows: source.rows().filter((r) => !q || r.name.toLowerCase().includes(q)) }],
@@ -326,7 +332,7 @@
       });
       updates.push(() => {
         const id = settings.get(item.key);
-        const name = source.rows().find((r) => r.id === id)?.name || source.none;
+        const name = source.rows().find((r) => r.id === id)?.name || source.none();
         value.textContent = name;
         node.setAttribute('aria-label', `${item.label}: ${name}`);
       });
@@ -341,7 +347,7 @@
       tile.style.setProperty('--se-ts-icon', `var(--se-icon-${ICONS[item.key] || 'settings'})`);
       node.append(tile);
       const text = make('div', 'se-ts-text');
-      if (withTab) text.append(make('div', 'se-ts-row-tab', item.tab));
+      if (withTab) text.append(make('div', 'se-ts-row-tab', tabLabel(item.tab)));
       text.append(make('div', 'se-ts-label', item.label), make('div', 'se-ts-hint', item.hint));
       // Chips, or more than four choices: the control goes under the text, which keeps its line
       if (item.type === 'multi' || item.visual || item.values.length > 4) node.classList.add('se-ts-row-wide');
@@ -436,7 +442,7 @@
       const item = settings.schema.find((s) => s.key === 'palette');
       const box = make('div', 'se-ts-palettes');
       box.setAttribute('role', 'radiogroup');
-      box.setAttribute('aria-label', 'Colours');
+      box.setAttribute('aria-label', tr('colours', 'Colours'));
       const groups = new Map();
       const rowOf = (name) => {
         let row = groups.get(name);
@@ -461,8 +467,8 @@
         return { tile, preset };
       });
       // Presets in their groups' first-seen order, Custom after the last
-      for (const { tile, preset } of tiles) if (preset) rowOf(preset.group || 'Other').append(tile);
-      const last = [...groups.values()].pop() || rowOf('Other');
+      for (const { tile, preset } of tiles) if (preset) rowOf(preset.group || tr('other', 'Other')).append(tile);
+      const last = [...groups.values()].pop() || rowOf(tr('other', 'Other'));
       for (const { tile, preset } of tiles) if (!preset) last.append(tile);
       box.addEventListener('click', (event) => {
         const tile = event.target.closest('button[data-value]');
@@ -485,11 +491,11 @@
       const head = make('div', 'se-ts-custom-head');
       const titles = make('div');
       titles.append(
-        make('div', 'se-ts-label', 'Custom colours'),
-        make('div', 'se-ts-hint', 'Every colour a preset sets. Type a colour to change it; text marked AA is hard to read on its surface.')
+        make('div', 'se-ts-label', tr('customColours', 'Custom colours')),
+        make('div', 'se-ts-hint', tr('customColoursHint', 'Every colour a preset sets. Type a colour to change it; text marked AA is hard to read on its surface.'))
       );
       const starts = make('div', 'se-ts-starts');
-      starts.append(make('span', 'se-ts-hint', 'Start from'));
+      starts.append(make('span', 'se-ts-hint', tr('startFrom', 'Start from')));
       for (const preset of settings.presets) {
         const node = button('se-ts-start', preset.label);
         node.addEventListener('click', () => settings.setCustom(preset.colors));
@@ -511,7 +517,7 @@
         swatch.setAttribute('aria-hidden', 'true');
         const name = make('span', 'se-ts-colour-name', token.label);
         const warn = make('span', 'se-ts-aa', 'AA');
-        warn.title = 'Below 4.5:1 contrast on its surface';
+        warn.title = tr('contrastWarning', 'Below 4.5:1 contrast on its surface');
         name.append(warn);
         const hex = make('input', 'se-ts-hex');
         hex.type = 'text';
@@ -551,13 +557,13 @@
       const status = make('span', 'se-ts-hint');
       updates.push(() => {
         const value = settings.get('palette');
-        status.textContent = value === 'custom' ? 'Custom' : settings.presets.find((p) => p.v === value)?.label || '';
+        status.textContent = value === 'custom' ? tr('custom', 'Custom') : settings.presets.find((p) => p.v === value)?.label || '';
       });
-      const parts = [heading('Colours', status), paletteCards()];
+      const parts = [heading(tr('colours', 'Colours'), status), paletteCards()];
       if (settings.get('palette') === 'custom') parts.push(customEditor());
       const rows = make('div', 'se-ts-rows');
       rows.append(...items.filter((item) => item.key !== 'palette').map((item) => row(item)));
-      parts.push(heading('Fine-tune'), rows);
+      parts.push(heading(tr('fineTune', 'Fine-tune')), rows);
       return parts;
     };
 
@@ -579,12 +585,13 @@
         const found = settings.schema.filter(matches);
         const rows = make('div', 'se-ts-rows');
         rows.append(...found.map((item) => row(item, true)));
-        if (!found.length) rows.append(make('p', 'se-ts-empty', 'No settings match.'));
-        parts = [header(`${found.length} ${found.length === 1 ? 'setting' : 'settings'}`), rows];
+        if (!found.length) rows.append(make('p', 'se-ts-empty', tr('noMatches', 'No settings match.')));
+        const fallback = `${found.length} ${found.length === 1 ? 'setting' : 'settings'}`;
+        parts = [header(tr('matches', fallback, { count: found.length })), rows];
       } else {
         const items = settings.schema.filter((item) => item.tab === tab);
         const body = tab === 'Appearance' ? appearance(items) : sections(items);
-        parts = [header(tab, TABS[tab]?.[1]), ...body];
+        parts = [header(tabLabel(tab), tabDescription(tab)), ...body];
       }
       const [head, ...body] = parts;
       pageHead.replaceChildren(head);
@@ -686,14 +693,14 @@
       handle = runtime.showModal(
         React.createElement(Host),
         window,
-        TITLE,
+        title(),
         {
           bForcePopOut: true,
           bNeverPopOut: false,
           bHideMainWindowForPopouts: false,
           popupWidth: WIDTH,
           popupHeight: HEIGHT,
-          strTitle: TITLE,
+          strTitle: title(),
           fnOnClose: () => {
             if (popup === handle) popup = null;
           },
@@ -719,3 +726,4 @@
     },
   };
 })(window.__se);
+

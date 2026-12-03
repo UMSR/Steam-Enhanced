@@ -69,7 +69,10 @@
     ['all', 'core/', ['font.css', 'tokens.css', 'icons-nav.css', 'icons-ui.css', 'icons-ui-settings.css', 'motion.css', 'images.css', 'images.js', 'levels.css']],
     ['all', 'client/shared/', ['popups/popup-layer.css', 'search-field.css', 'segmented.css']],
     // The theme's settings, kept in step in every window (their stylesheets: applyOptions below)
-    ['all', 'client/shared/', ['settings/settings-palette.js', 'settings/settings-schema.js', 'settings/settings.js']],
+    ['all', 'client/shared/', [
+      'settings/settings-palette.js', 'settings/settings-schema.js', 'settings/settings-i18n.js',
+      'settings/settings-zh-cn.js', 'settings/settings.js',
+    ]],
     // A friend's profile background and Steam's "?" picture (toasts, tray, chat, friend dialogs)
     ['content', 'client/shared/', ['mini-profile.js']],
     ['toasts', 'client/shared/', ['mini-profile.js']],
@@ -886,3 +889,4 @@
   load();
   if (!pending) settle(); // nothing to wait for
 })();
+
